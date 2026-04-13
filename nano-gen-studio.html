@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NanoGen Studio — AI Image Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="app">
+  <!-- Header -->
+  <header>
+    <a class="logo" href="#">
+      <div class="logo-icon">✦</div>
+      <div class="logo-text">Nano<span>Gen</span></div>
+    </a>
+    <div class="header-badge">FREE · NO API KEY</div>
+    <div class="header-right">
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main>
+    <!-- LEFT: Controls -->
+    <div class="left-panel">
+
+      <!-- Prompt -->
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <div class="section-label">Your Prompt</div>
+          <div class="prompt-actions">
+            <button class="btn-tiny" onclick="enhancePrompt()">✦ Enhance</button>
+            <button class="btn-tiny" onclick="clearPrompt()">Clear</button>
+          </div>
+        </div>
+        <textarea id="promptInput" placeholder="Describe what you want to create…&#10;e.g. 'A glowing fox in a mystical forest at night'" oninput="updateCharCount()" onkeydown="handleKey(event)"></textarea>
+        <div class="prompt-footer">
+          <span class="char-count" id="charCount">0 / 500</span>
+          <span style="font-size:0.75rem; color:var(--muted)">⏎ Shift+Enter for newline · Enter to generate</span>
+        </div>
+      </div>
+
+      <!-- Style Filters -->
+      <div>
+        <div class="section-label">Style</div>
+        <div class="chips-wrap" id="styleChips">
+          <div class="chip active" data-style="">🎨 Default</div>
+          <div class="chip" data-style="photorealistic, ultra detailed, 8k">📷 Realistic</div>
+          <div class="chip" data-style="anime style, vibrant colors, manga art">🌸 Anime</div>
+          <div class="chip" data-style="cinematic, dramatic lighting, movie scene">🎬 Cinematic</div>
+          <div class="chip" data-style="watercolor painting, soft brush strokes">🖌 Watercolor</div>
+          <div class="chip" data-style="pixel art, 16-bit, retro game style">👾 Pixel Art</div>
+          <div class="chip" data-style="oil painting, impressionist, textured canvas">🖼 Oil Paint</div>
+          <div class="chip" data-style="dark fantasy, moody, gothic atmosphere">🌑 Dark Fantasy</div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div>
+        <div class="section-label">Settings</div>
+        <div class="settings-grid">
+          <div class="setting-item">
+            <span class="setting-label">Resolution</span>
+            <select class="setting-select" id="sizeSelect">
+              <option value="512x512">512 × 512</option>
+              <option value="768x768" selected>768 × 768</option>
+              <option value="1024x1024">1024 × 1024</option>
+              <option value="1024x576">1024 × 576 (Wide)</option>
+              <option value="576x1024">576 × 1024 (Portrait)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">Image Source</span>
+            <select class="setting-select" id="modelSelect" style="opacity: 0.7; cursor: not-allowed;" disabled>
+              <option value="flux" selected>Stock Photos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Examples -->
+      <div>
+        <div class="section-label">Example Prompts</div>
+        <div class="examples-grid">
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🌿 Nature</span>
+            Beautiful mountain landscape with forest and lake
+          </button>
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🤖 Technology</span>
+            Modern tech workspace with computers and coding
+          </button>
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🏔️ Adventure</span>
+            Hiker on mountain peak with scenic valley view
+          </button>
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🎨 Creativity</span>
+            Artist painting in a colorful studio
+          </button>
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🌅 Sunset</span>
+            Golden hour sunset over ocean beach
+          </button>
+          <button class="example-btn" onclick="useExample(this)">
+            <span class="example-tag">🏙️ Urban</span>
+            Modern city skyline at night with lights
+          </button>
+        </div>
+      </div>
+
+      <!-- Generate Button -->
+      <button class="btn-generate" id="generateBtn" onclick="generateImage()">
+        <div class="shimmer"></div>
+        <span id="btnIcon">✦</span>
+        <span id="btnText">Generate Image</span>
+      </button>
+
+    </div>
+
+    <!-- RIGHT: Output -->
+    <div class="right-panel">
+
+      <!-- Canvas -->
+      <div class="output-card" id="outputCard">
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">✦</div>
+          <div class="empty-title">Your creation appears here</div>
+          <div class="empty-sub">Write a prompt and press Generate</div>
+        </div>
+        <!-- Loading state -->
+        <div class="loading-state" id="loadingState">
+          <div class="loader-ring"></div>
+          <div class="loading-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="loading-text" id="loadingText">Conjuring pixels…</div>
+        </div>
+        <!-- Error state -->
+        <div class="error-state" id="errorState">
+          <div class="error-icon">⚠</div>
+          <div class="error-msg" id="errorMsg">Something went wrong</div>
+        </div>
+        <!-- Image -->
+        <img id="outputImage" alt="Generated image" crossorigin="anonymous"/>
+        <!-- Overlay actions -->
+        <div class="img-overlay">
+          <div class="img-actions">
+            <button class="btn-img-action" onclick="downloadImage()">⬇ Download</button>
+            <button class="btn-img-action" onclick="shareImage()">↗ Share</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meta -->
+      <div class="output-meta" id="outputMeta">
+        <div class="section-label" style="margin-bottom:12px">Generation Details</div>
+        <div class="meta-row"><span class="meta-key">Model</span><span class="meta-val" id="metaModel">—</span></div>
+        <div class="meta-row"><span class="meta-key">Resolution</span><span class="meta-val" id="metaSize">—</span></div>
+        <div class="meta-row"><span class="meta-key">Style</span><span class="meta-val" id="metaStyle">Default</span></div>
+        <div class="meta-row"><span class="meta-key">Time</span><span class="meta-val" id="metaTime">—</span></div>
+        <div class="btn-row">
+          <button class="btn-outline" onclick="downloadImage()">⬇ Download</button>
+          <button class="btn-outline" onclick="generateVariation()">⟳ Variation</button>
+          <button class="btn-solid" id="favBtn" onclick="toggleFavorite()">♡ Favorite</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span id="toastIcon">✓</span>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
